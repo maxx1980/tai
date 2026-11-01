@@ -53,7 +53,14 @@ type Manager struct {
 	home            string              // local user home (for default key discovery)
 	hostKeyCallback ssh.HostKeyCallback // mandatory known_hosts/TOFU verifier
 	keyDirs         []string            // extra dirs holding webssh-managed private keys
+	// hostKeyAlgos, when set, returns the host-key algorithms already known
+	// for "host:port", so a known host is asked for a key type we can verify.
+	hostKeyAlgos func(addr string) []string
 }
+
+// SetHostKeyAlgorithms installs the per-host algorithm lookup (normally
+// hostkeys.Verifier.Algorithms).
+func (m *Manager) SetHostKeyAlgorithms(f func(addr string) []string) { m.hostKeyAlgos = f }
 
 // NewManager builds a Manager. keyDirs are scanned for private keys (e.g. the
 // app's generated-keys directory) in addition to the agent and ~/.ssh defaults.
@@ -144,6 +151,9 @@ func (m *Manager) dial(h store.Host, password string) (*session, error) {
 		port = 22
 	}
 	addr := net.JoinHostPort(host, fmt.Sprintf("%d", port))
+	if m.hostKeyAlgos != nil {
+		cfg.HostKeyAlgorithms = m.hostKeyAlgos(addr)
+	}
 	sc, err := ssh.Dial("tcp", addr, cfg)
 	if err != nil {
 		// Distinguish auth failures (retryable with a password) from network errors.

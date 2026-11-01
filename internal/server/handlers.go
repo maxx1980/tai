@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -668,11 +669,16 @@ func (s *Server) handleDeployKey(w http.ResponseWriter, r *http.Request) {
 			results = append(results, map[string]any{"host_id": hid, "alias": h.Alias, "ok": false, "error": "no saved password for host"})
 			continue
 		}
+		port := h.Port
+		if port == 0 {
+			port = 22
+		}
 		derr := keys.Deploy(keys.DeployTarget{
-			Hostname:        hostAddr(h),
-			User:            h.User,
-			Port:            h.Port,
-			HostKeyCallback: s.hostKeys.Callback,
+			Hostname:          hostAddr(h),
+			User:              h.User,
+			Port:              port,
+			HostKeyCallback:   s.hostKeys.Callback,
+			HostKeyAlgorithms: s.hostKeys.Algorithms(net.JoinHostPort(hostAddr(h), strconv.Itoa(port))),
 		}, pw, k.PublicKey)
 		if derr != nil {
 			results = append(results, map[string]any{"host_id": hid, "alias": h.Alias, "ok": false, "error": derr.Error()})

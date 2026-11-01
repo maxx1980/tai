@@ -260,6 +260,9 @@ type DeployTarget struct {
 	User            string
 	Port            int
 	HostKeyCallback ssh.HostKeyCallback
+	// HostKeyAlgorithms, when set, limits the host-key types asked for to
+	// those already known for the host (see hostkeys.Verifier.Algorithms).
+	HostKeyAlgorithms []string
 }
 
 // Deploy connects to the target with password auth and appends publicKey to the
@@ -275,10 +278,11 @@ func Deploy(t DeployTarget, password, publicKey string) error {
 		return fmt.Errorf("SSH host-key verifier is not configured")
 	}
 	cfg := &ssh.ClientConfig{
-		User:            t.User,
-		Auth:            []ssh.AuthMethod{ssh.Password(password)},
-		HostKeyCallback: t.HostKeyCallback,
-		Timeout:         15 * time.Second,
+		User:              t.User,
+		Auth:              []ssh.AuthMethod{ssh.Password(password)},
+		HostKeyCallback:   t.HostKeyCallback,
+		HostKeyAlgorithms: t.HostKeyAlgorithms,
+		Timeout:           15 * time.Second,
 	}
 	addr := net.JoinHostPort(t.Hostname, fmt.Sprintf("%d", t.Port))
 	client, err := ssh.Dial("tcp", addr, cfg)

@@ -4,6 +4,8 @@
 package hostkeys
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"net"
@@ -101,4 +103,70 @@ func appendLine(path, line string) error {
 	}
 	_, err = f.WriteString(line + "\n")
 	return err
+}
+
+// probeKey is a throwaway key used only to ask known_hosts which keys it holds
+// for a host: checking it always fails, and the error lists the known keys.
+var probeKey = func() ssh.PublicKey {
+	pub, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		panic(err)
+	}
+	k, err := ssh.NewPublicKey(pub)
+	if err != nil {
+		panic(err)
+	}
+	return k
+}()
+
+// Algorithms returns the host-key algorithms to ask addr ("host:port") for:
+// those of the keys known_hosts already holds for it, or nil (Go's default
+// order) for a host not seen yet.
+//
+// Go's client asks for the first algorithm in its own preference list, and
+// knownhosts then reports a known host that presented a key of another type
+// as "key mismatch". A server offering ECDSA and Ed25519, with only Ed25519
+// in known_hosts (what OpenSSH stored), was rejected as "host key changed"
+// although nothing changed. OpenSSH avoids this by preferring the algorithms
+// it already knows for the host; this does the same.
+func (v *Verifier) Algorithms(addr string) []string {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+
+	check, err := sshknownhosts.New(v.path)
+	if err != nil {
+		return nil
+	}
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		host, port = addr, "22"
+	}
+	remote := &net.TCPAddr{IP: net.ParseIP(host)}
+	if p, err := net.LookupPort("tcp", port); err == nil {
+		remote.Port = p
+	}
+	var ke *sshknownhosts.KeyError
+	if err := check(addr, remote, probeKey); !errors.As(err, &ke) || len(ke.Want) == 0 {
+		return nil
+	}
+	var algos []string
+	seen := map[string]bool{}
+	add := func(a ...string) {
+		for _, x := range a {
+			if !seen[x] {
+				seen[x] = true
+				algos = append(algos, x)
+			}
+		}
+	}
+	for _, k := range ke.Want {
+		switch t := k.Key.Type(); t {
+		case ssh.KeyAlgoRSA:
+			// An RSA key is used with the SHA-2 signature algorithms.
+			add(ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256, ssh.KeyAlgoRSA)
+		default:
+			add(t)
+		}
+	}
+	return algos
 }

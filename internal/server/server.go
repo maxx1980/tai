@@ -86,6 +86,7 @@ func New(st *store.Store, paths config.Paths, token string, assets fs.FS, hc *he
 		sessions: map[string]struct{}{},
 		quit:     make(chan struct{}),
 	}
+	s.sftp.SetHostKeyAlgorithms(hostKeys.Algorithms)
 	s.syncAuthDisabled()
 	// The data directory may have come from another account; point its stored
 	// paths at this $HOME before anything uses them.
