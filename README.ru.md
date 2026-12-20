@@ -222,7 +222,7 @@ webssh по умолчанию включает на каждой карточк
 
 ## Сборка и запуск
 
-Требуется: Go ≥ 1.25, Node ≥ 20, `rsvg-convert` (пакет `librsvg2-bin` на Linux,
+Требуется: Go ≥ 1.26 (рекомендуемый тулчейн: Go 1.27.5), Node ≥ 20, `rsvg-convert` (пакет `librsvg2-bin` на Linux,
 `brew install librsvg` на macOS, нужен для рендеринга иконок) и `sshfs` /
 `ssh-keygen` в `PATH` (на macOS: `brew install macfuse sshfs`, `ssh-keygen` уже
 входит в систему).

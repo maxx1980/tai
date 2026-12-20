@@ -214,7 +214,7 @@ everything with `... | bash -s -- --uninstall` (data under
 
 ## Build & run
 
-Requirements: Go ≥ 1.25, Node ≥ 20, `rsvg-convert` (package `librsvg2-bin` on Linux,
+Requirements: Go ≥ 1.26 (recommended toolchain: Go 1.27.5), Node ≥ 20, `rsvg-convert` (package `librsvg2-bin` on Linux,
 `brew install librsvg` on macOS, used to render the icons), and `sshfs` / `ssh-keygen`
 on `PATH` (macOS: `brew install macfuse sshfs`, and `ssh-keygen` ships with the system).
 
